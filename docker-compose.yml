@@ -18,7 +18,7 @@ services:
       timeout: 5s
       retries: 5
 
-  # App (Next.js) – nur für Produktiv mit Docker; lokal: npm run dev im frontend/
+  # App (Next.js) – für Produktion mit Docker; lokal: npm run dev im frontend/
   app:
     build:
       context: ./frontend
@@ -27,11 +27,14 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/maintenance_copilot
+      AGENTS_URL: http://agents:8000
     ports:
       - "6715:3000"
     depends_on:
       postgres:
         condition: service_healthy
+      agents:
+        condition: service_started
 
   # Simulation Worker Service
   simulation-worker:

@@ -2,6 +2,8 @@
 
 Interaktiver Showcase für Predictive Maintenance (Energie, Telekommunikation). Nutzt **Next.js**-Frontend, **PostgreSQL** und einen **LangGraph-basierten Agenten-Layer** (Python); Observability mit **Langfuse**.
 
+**Produktion mit Docker:** Siehe **[DEPLOY.md](DEPLOY.md)** – alle Container (App, Postgres, Agents, Simulation-Worker, Team-Movement, Langfuse) mit einer Anleitung.
+
 ---
 
 ## Schnellstart zum Testen
