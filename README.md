@@ -128,3 +128,27 @@ Maintenance Copilot/
 - **KPI-Dashboard**: Key Performance Indicators
 - **Incident-Management**: Verwaltung von Wartungsvorfällen
 - **Approval-Workflow**: Genehmigung von Wartungsvorschlägen
+
+---
+
+## Repository auf GitHub hochladen
+
+Das Projekt ist git-ready (Branch `main`, initialer Commit). Neues GitHub-Repo anlegen und pushen:
+
+1. **Auf GitHub**: [New repository](https://github.com/new) → Name z. B. `maintenance-copilot` (privat oder öffentlich) → **Create repository** (ohne README/ .gitignore).
+
+2. **Im Projektordner** (einmalig Remote setzen und pushen):
+
+   ```bash
+   git remote add origin https://github.com/DEIN_USERNAME/maintenance-copilot.git
+   git push -u origin main
+   ```
+
+   Oder mit SSH: `git@github.com:DEIN_USERNAME/maintenance-copilot.git`
+
+3. **Optional** – Git-Identität für dieses Repo anpassen:
+
+   ```bash
+   git config user.name "Dein Name"
+   git config user.email "deine@email.de"
+   ```
