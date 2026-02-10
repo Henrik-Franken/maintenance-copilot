@@ -1,0 +1,19 @@
+{
+  "name": "beeinflusser-service",
+  "version": "1.0.0",
+  "description": "Beeinflusser Service für seed-basierte Fault-Injection",
+  "main": "index.js",
+  "type": "module",
+  "scripts": {
+    "start": "node index.js",
+    "dev": "node --watch index.js"
+  },
+  "dependencies": {
+    "pg": "^8.11.3",
+    "seedrandom": "^3.0.5",
+    "dotenv": "^16.3.1"
+  }
+}
+
+
+

@@ -1,0 +1,41 @@
+[
+  {
+    "id": "Alpha",
+    "lat": 53.55,
+    "lon": 9.99,
+    "Skill 1": "gearbox",
+    "Skill 2": "generator",
+    "Skill 3": "bearing",
+    "Skill 4": "van",
+    "Skill 5": "heli",
+    "Mobility 1": null,
+    "Mobility 2": null,
+    "Mobility 3": null
+  },
+  {
+    "id": "Bravo",
+    "lat": 53.07,
+    "lon": 8.81,
+    "Skill 1": "generator",
+    "Skill 2": "bearing",
+    "Skill 3": "",
+    "Skill 4": "van",
+    "Skill 5": "",
+    "Mobility 1": null,
+    "Mobility 2": null,
+    "Mobility 3": null
+  },
+  {
+    "id": "Charlie",
+    "lat": 54.32,
+    "lon": 10.13,
+    "Skill 1": "gearbox",
+    "Skill 2": "hydraulics",
+    "Skill 3": "",
+    "Skill 4": "van",
+    "Skill 5": "heli",
+    "Mobility 1": null,
+    "Mobility 2": null,
+    "Mobility 3": null
+  }
+]

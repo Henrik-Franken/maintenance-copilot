@@ -1,0 +1,46 @@
+# Umgebungsvariablen (Secrets)
+.env
+.env.local
+.env.*.local
+frontend/.env.local
+
+# Abhängigkeiten
+node_modules/
+frontend/node_modules/
+scripts/node_modules/
+**/node_modules/
+
+# Next.js / Build
+frontend/.next/
+frontend/out/
+frontend/build/
+*.tsbuildinfo
+
+# IDE / OS
+.DS_Store
+*.swp
+*.swo
+.idea/
+.vscode/
+
+# Logs / Debug
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Optional: Backups (auskommentieren wenn Backups versioniert werden sollen)
+# backups/
+
+# Python (Agents)
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Vercel
+.vercel

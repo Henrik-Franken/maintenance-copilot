@@ -1,0 +1,11 @@
+{
+  "name": "maintenance-copilot-scripts",
+  "private": true,
+  "type": "commonjs",
+  "dependencies": {
+    "@supabase/supabase-js": "^2.91.0",
+    "dotenv": "^16.4.5",
+    "maintenance-copilot": "file:..",
+    "pg": "^8.13.1"
+  }
+}

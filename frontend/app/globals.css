@@ -1,0 +1,260 @@
+@import "tailwindcss";
+
+:root {
+  /* Schrift (System-Stack, optional später Geist/Inter ergänzen) */
+  --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+
+  /* Hintergrund & Text */
+  --background: #ffffff;
+  --background-secondary: #F9FAFB;
+  --background-tertiary: #F3F4F6;
+  --foreground: #111827;
+  --text-primary: #111827;
+  --text-secondary: #374151;
+  --text-tertiary: #6B7280;
+  --text-inverse: #FFFFFF;
+
+  /* Primärfarbe - ÄNDERE HIER DIE HAUPTFARBE */
+  --primary: #E20074;        /* Hauptfarbe (z.B. Magenta) - ändere auf #10B981 für Grün */
+  --primary-light: #FF4DA6;
+  --primary-dark: #B8005C;
+  --primary-hover: #B8005C;
+
+  /* Sekundärfarben */
+  --secondary: #6B7280;
+  --secondary-light: #9CA3AF;
+  --secondary-dark: #4B5563;
+
+  /* Status-Farben */
+  --success: #10B981;
+  --warning: #F59E0B;
+  --error: #EF4444;
+  --info: #3B82F6;
+
+  /* Grautöne */
+  --gray-50: #F9FAFB;
+  --gray-100: #F3F4F6;
+  --gray-200: #E5E7EB;
+  --gray-300: #D1D5DB;
+  --gray-400: #9CA3AF;
+  --gray-500: #6B7280;
+  --gray-600: #4B5563;
+  --gray-700: #374151;
+  --gray-800: #1F2937;
+  --gray-900: #111827;
+
+  /* Border */
+  --border: #E5E7EB;
+  --border-light: #F3F4F6;
+  --border-dark: #D1D5DB;
+
+  /* Schatten */
+  --shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+
+  /* Legacy Support (wird entfernt) */
+  --magenta: var(--primary);
+  --magenta-light: var(--primary-light);
+  --magenta-dark: var(--primary-dark);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-background-secondary: var(--background-secondary);
+  --color-background-tertiary: var(--background-tertiary);
+  --color-foreground: var(--foreground);
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-tertiary: var(--text-tertiary);
+  --color-text-inverse: var(--text-inverse);
+  
+  --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
+  --color-primary-dark: var(--primary-dark);
+  --color-primary-hover: var(--primary-hover);
+  
+  --color-secondary: var(--secondary);
+  --color-secondary-light: var(--secondary-light);
+  --color-secondary-dark: var(--secondary-dark);
+  
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-error: var(--error);
+  --color-info: var(--info);
+  
+  --color-gray-50: var(--gray-50);
+  --color-gray-100: var(--gray-100);
+  --color-gray-200: var(--gray-200);
+  --color-gray-300: var(--gray-300);
+  --color-gray-400: var(--gray-400);
+  --color-gray-500: var(--gray-500);
+  --color-gray-600: var(--gray-600);
+  --color-gray-700: var(--gray-700);
+  --color-gray-800: var(--gray-800);
+  --color-gray-900: var(--gray-900);
+  
+  --color-border: var(--border);
+  --color-border-light: var(--border-light);
+  --color-border-dark: var(--border-dark);
+  
+  --shadow-card: var(--shadow);
+  --shadow-card-md: var(--shadow-md);
+  
+  /* Legacy */
+  --color-magenta: var(--primary);
+  --color-magenta-light: var(--primary-light);
+  --color-magenta-dark: var(--primary-dark);
+  
+  --font-sans: var(--font-geist-sans);
+  --font-mono: var(--font-geist-mono);
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+body {
+  min-height: 100vh;
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-sans), ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  line-height: 1.6;
+}
+
+/* Hilfs-Klassen, falls Tailwind-Theme-Farben nicht greifen */
+.btn-primary {
+  background-color: var(--primary);
+  color: var(--text-inverse);
+}
+.btn-primary:hover:not(:disabled) {
+  background-color: var(--primary-hover);
+}
+.bg-primary {
+  background-color: var(--primary);
+}
+.text-primary {
+  color: var(--primary);
+}
+.border-primary {
+  border-color: var(--primary);
+}
+.bg-background-secondary {
+  background-color: var(--background-secondary);
+}
+.bg-background-tertiary {
+  background-color: var(--background-tertiary);
+}
+
+/* Einheitliche Karten-Basis für Simulation */
+.card {
+  background: var(--background);
+  border: 1px solid var(--border);
+  border-radius: 0.75rem;
+  box-shadow: var(--shadow-md);
+}
+
+/* Badges für Severity/Status (DecisionOverview, Calendar, etc.) */
+.badge-error {
+  background-color: color-mix(in srgb, var(--error) 12%, transparent);
+  color: var(--error);
+}
+.badge-warning {
+  background-color: color-mix(in srgb, var(--warning) 12%, transparent);
+  color: var(--warning);
+}
+.badge-success {
+  background-color: color-mix(in srgb, var(--success) 12%, transparent);
+  color: var(--success);
+}
+.badge-info {
+  background-color: color-mix(in srgb, var(--info) 12%, transparent);
+  color: var(--info);
+}
+.badge-primary {
+  background-color: color-mix(in srgb, var(--primary) 12%, transparent);
+  color: var(--primary);
+}
+
+/* ActivityLog Severity – linke Border + heller Hintergrund */
+.activity-severity-high {
+  border-left: 4px solid var(--error);
+  background-color: color-mix(in srgb, var(--error) 10%, transparent);
+}
+.activity-severity-medium {
+  border-left: 4px solid var(--warning);
+  background-color: color-mix(in srgb, var(--warning) 10%, transparent);
+}
+.activity-severity-low {
+  border-left: 4px solid var(--info);
+  background-color: color-mix(in srgb, var(--info) 10%, transparent);
+}
+.activity-severity-default {
+  border-left: 4px solid var(--border-dark);
+  background-color: var(--background-tertiary);
+}
+
+/* Header: keine Ränder */
+header {
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+}
+
+/* Next.js Portal (Dev-Tools/Overlay): transparente Ränder, einheitliche Position */
+nextjs-portal {
+  left: 0 !important;
+  top: 0 !important;
+  background: transparent !important;
+  border: none !important;
+  outline: none !important;
+  box-shadow: none !important;
+  pointer-events: none;
+}
+nextjs-portal * {
+  pointer-events: auto;
+}
+
+/* Leaflet wird nur auf /simulation benötigt – dort in DispatchMap.tsx importiert */
+
+/* KI-Icon Animationen */
+.circle-rotate {
+  animation: rotateCircle 8s linear infinite;
+  transform-origin: center;
+}
+
+.ai-icon-active .circle-pulse {
+  animation: pulseCircle 1.5s ease-in-out infinite;
+  transform-origin: center;
+}
+
+.ai-icon-active .circle-connect {
+  animation: connectDashes 1.5s ease-in-out infinite;
+}
+
+@keyframes rotateCircle {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes pulseCircle {
+  0%, 100% { 
+    transform: scale(1);
+  }
+  50% { 
+    transform: scale(1.14);
+  }
+}
+
+@keyframes connectDashes {
+  0%, 100% { 
+    stroke-dashoffset: 4;
+  }
+  50% { 
+    stroke-dashoffset: -4;
+  }
+}
