@@ -182,51 +182,87 @@ export async function POST(request: Request) {
 
     const runId = (rows[0] as { run_id: number }).run_id;
 
-    // Initialisiere turbine_run_state: 1–2 zufällige Turbinen starten mit Fault (echte Probleme in der ersten Minute)
+    const industryCodeResult = await query<{ code: string }>(
+      'SELECT code FROM industry WHERE id = $1 LIMIT 1',
+      [resolvedIndustryId]
+    );
+    const industryCode = industryCodeResult.rows[0]?.code ?? 'energy';
+
+    // turbine_run_state: nur bei Energy mit Getriebe-Fault; bei Telco alle Geräte normal
     if (resolvedAffectedTurbines.length > 0) {
-      const numFaults = resolvedAffectedTurbines.length >= 2
-        ? 1 + Math.floor(Math.random() * 2) // 1 oder 2
-        : 1;
-      const shuffled = [...resolvedAffectedTurbines].sort(() => Math.random() - 0.5);
-      const faultDeviceIds = shuffled.slice(0, numFaults);
-      const nowIso = new Date().toISOString();
-      const faultModelState = JSON.stringify({
-        fault_start_time: nowIso,
-        fault_progress: 0.15,
-        initial_values: { power: 1000, rpm: 1500, vibration: 5, temperature: 60 },
-      });
-      await query(
-        `INSERT INTO turbine_run_state (run_id, device_id, mode, fault_mode, repair_status, model_state)
-         SELECT $1, id,
-           CASE WHEN id = ANY($2::BIGINT[]) THEN 'fault' ELSE 'normal' END,
-           CASE WHEN id = ANY($2::BIGINT[]) THEN 'gearbox' ELSE 'none' END,
-           'none',
-           CASE WHEN id = ANY($2::BIGINT[]) THEN $3::JSONB ELSE '{}'::JSONB END
-         FROM "Device"
-         WHERE id = ANY($4::BIGINT[])
-         ON CONFLICT (run_id, device_id) DO NOTHING`,
-        [runId, faultDeviceIds as unknown as string | number | boolean | null, faultModelState, resolvedAffectedTurbines as unknown as string | number | boolean | null]
-      );
+      if (industryCode === 'energy') {
+        const numFaults = resolvedAffectedTurbines.length >= 2
+          ? 1 + Math.floor(Math.random() * 2)
+          : 1;
+        const shuffled = [...resolvedAffectedTurbines].sort(() => Math.random() - 0.5);
+        const faultDeviceIds = shuffled.slice(0, numFaults);
+        const nowIso = new Date().toISOString();
+        const faultModelState = JSON.stringify({
+          fault_start_time: nowIso,
+          fault_progress: 0.15,
+          initial_values: { power: 1000, rpm: 1500, vibration: 5, temperature: 60 },
+        });
+        await query(
+          `INSERT INTO turbine_run_state (run_id, device_id, mode, fault_mode, repair_status, model_state)
+           SELECT $1, id,
+             CASE WHEN id = ANY($2::BIGINT[]) THEN 'fault' ELSE 'normal' END,
+             CASE WHEN id = ANY($2::BIGINT[]) THEN 'gearbox' ELSE 'none' END,
+             'none',
+             CASE WHEN id = ANY($2::BIGINT[]) THEN $3::JSONB ELSE '{}'::JSONB END
+           FROM "Device"
+           WHERE id = ANY($4::BIGINT[])
+           ON CONFLICT (run_id, device_id) DO NOTHING`,
+          [runId, faultDeviceIds as unknown as string | number | boolean | null, faultModelState, resolvedAffectedTurbines as unknown as string | number | boolean | null]
+        );
+      } else {
+        await query(
+          `INSERT INTO turbine_run_state (run_id, device_id, mode, fault_mode, repair_status, model_state)
+           SELECT $1, id, 'normal', 'none', 'none', '{}'::JSONB
+           FROM "Device"
+           WHERE id = ANY($2::BIGINT[])
+           ON CONFLICT (run_id, device_id) DO NOTHING`,
+          [runId, resolvedAffectedTurbines as unknown as string | number | boolean | null]
+        );
+      }
     }
 
-    // Kalender: realistische Wartungseinträge pro Team (Titel in Oberflächensprache)
+    // Kalender: branchenspezifische Wartungstitel (Energy vs. Telco)
     const calendarLanguage = body.language === 'en' || body.language === 'de' ? body.language : 'de';
-    const titlePoolDe = [
+    const titlePoolDeEnergy = [
       'Inspektion Getriebe T12', 'Routinewartung Park Nord', 'Sensorenprüfung T05', 'Ölwechsel T08', 'Lagerkontrolle T03',
       'Reparatur Rotor T07', 'Blattkontrolle Park Süd', 'Nacelle-Check T11', 'Notfall-Einsatz T02', 'Planmäßige Wartung T09',
       'Hydraulik-Check T01', 'Generator-Inspektion T06', 'Nachstellung Pitch T04', 'Schaltschrank-Prüfung T10', 'Jahreswartung T15',
     ];
-    const titlePoolEn = [
+    const titlePoolEnEnergy = [
       'Gearbox inspection T12', 'Routine maintenance North Park', 'Sensor check T05', 'Oil change T08', 'Bearing check T03',
       'Rotor repair T07', 'Blade inspection South Park', 'Nacelle check T11', 'Emergency deployment T02', 'Scheduled maintenance T09',
       'Hydraulics check T01', 'Generator inspection T06', 'Pitch adjustment T04', 'Control cabinet check T10', 'Annual maintenance T15',
     ];
-    const titlePool = calendarLanguage === 'en' ? titlePoolEn : titlePoolDe;
-    const teamsResult = await query<{ id: string }>('SELECT id FROM "Maintenance Team"');
+    const titlePoolDeTelco = [
+      'VSWR-Prüfung Site A', 'RRU-Tausch Berlin Mitte', 'Batterie-Check Cell-Site', 'Connector-Inspektion',
+      'Antennen-Check Hamburg', 'Rectifier-Check München', 'Kabelprüfung Köln', 'Cell-Site-Wartung',
+      'Notfall-Einsatz Frankfurt', 'Planmäßige Wartung Düsseldorf', 'DC-Spannungscheck', 'PRB-Auslastungsprüfung',
+      'Kabinett-Temperaturkontrolle', 'RSRP-Messung', 'Jahreswartung Cell-Site',
+    ];
+    const titlePoolEnTelco = [
+      'VSWR check Site A', 'RRU replacement Berlin', 'Battery check Cell Site', 'Connector inspection',
+      'Antenna check Hamburg', 'Rectifier check Munich', 'Cable test Cologne', 'Cell site maintenance',
+      'Emergency deployment Frankfurt', 'Scheduled maintenance Düsseldorf', 'DC voltage check', 'PRB utilization check',
+      'Cabinet temperature check', 'RSRP measurement', 'Annual cell site maintenance',
+    ];
+    const titlePool =
+      industryCode === 'telco'
+        ? (calendarLanguage === 'en' ? titlePoolEnTelco : titlePoolDeTelco)
+        : (calendarLanguage === 'en' ? titlePoolEnEnergy : titlePoolDeEnergy);
+    const teamsResult = await query<{ id: string }>(
+      'SELECT id FROM "Maintenance Team" WHERE industry_id = $1',
+      [resolvedIndustryId]
+    );
     const baseDate = new Date();
     let entryIndex = 0;
+    // Testwartungstermine für alle Teams, ca. 50 % Auslastung (1–2 Einträge pro Team statt 3–6)
     for (const team of teamsResult.rows) {
-      const numEntries = 3 + (entryIndex % 4);
+      const numEntries = 1 + (entryIndex % 2);
       for (let i = 0; i < numEntries; i++) {
         const start = new Date(baseDate);
         start.setDate(start.getDate() + Math.floor((entryIndex + i) / 5));

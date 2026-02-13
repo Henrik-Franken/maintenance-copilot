@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   getMaintenanceReportById,
   getReportConversations,
@@ -11,23 +11,24 @@ import {
 import { useTranslation } from '@/hooks/useTranslation';
 import type { MaintenanceReport, AgentConversation, Calendar } from '@/lib/types';
 
-/** Einfache Markdown-Formatierung: **text** → fett, Zeilenumbrüche bleiben. HTML wird escaped. */
+/** Einfache Markdown-Formatierung: **text** → fett, *text* → kursiv. HTML wird zuerst escaped, dann Fett/Kursiv. */
 function formatReportText(text: string): string {
   if (!text) return '';
   const escaped = text
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-    .replace(/\*(.+?)\*/g, '<em>$1</em>')
-    .replace(/\n/g, '<br />');
-  return escaped;
+    .replace(/>/g, '&gt;');
+  const withBold = escaped.replace(/\*\*\s*(.+?)\s*\*\*/g, '<strong>$1</strong>');
+  const withEmphasis = withBold.replace(/\*\s*(.+?)\s*\*/g, '<em>$1</em>');
+  return withEmphasis.replace(/\n/g, '<br />');
 }
 
 interface ReportDetailModalProps {
   reportId: number | null;
   onClose: () => void;
   onUpdated?: () => void;
+  /** Wenn gesetzt (z. B. aus Kalender): Kalender-Einträge dieses Teams zuerst anzeigen und Fokus auf Wartungsteam */
+  preferredTeamId?: string | null;
 }
 
 function reportSeverityColor(severity?: string): string {
@@ -41,7 +42,7 @@ function reportSeverityColor(severity?: string): string {
 }
 
 
-export default function ReportDetailModal({ reportId, onClose, onUpdated }: ReportDetailModalProps) {
+export default function ReportDetailModal({ reportId, onClose, onUpdated, preferredTeamId }: ReportDetailModalProps) {
   const { t, language } = useTranslation();
   const [report, setReport] = useState<MaintenanceReport | null>(null);
   const [conversations, setConversations] = useState<AgentConversation[]>([]);
@@ -51,7 +52,21 @@ export default function ReportDetailModal({ reportId, onClose, onUpdated }: Repo
   const [chatLoading, setChatLoading] = useState(false);
   const [chatError, setChatError] = useState<string | null>(null);
   const [calendar, setCalendar] = useState<Calendar[]>([]);
+  const [expandedCalendarId, setExpandedCalendarId] = useState<string | null>(null);
   const [fullTextExpanded, setFullTextExpanded] = useState(false);
+
+  /** Kalender-Einträge: bei preferredTeamId zuerst das Wartungsteam anzeigen */
+  const calendarForDisplay = useMemo(() => {
+    if (!preferredTeamId?.trim()) return calendar;
+    const teamEntries = calendar.filter((e) => (e.team_id || '') === preferredTeamId);
+    const otherEntries = calendar.filter((e) => (e.team_id || '') !== preferredTeamId);
+    return [...teamEntries, ...otherEntries];
+  }, [calendar, preferredTeamId]);
+
+  useEffect(() => {
+    if (preferredTeamId && calendarForDisplay.length > 0)
+      setExpandedCalendarId(calendarForDisplay[0].id);
+  }, [preferredTeamId, calendarForDisplay]);
 
   function reportStatusLabel(status: string): string {
     if (status === 'pending') return t('report.statusPending');
@@ -118,6 +133,12 @@ export default function ReportDetailModal({ reportId, onClose, onUpdated }: Repo
       const updated = await updateReportStatus(reportId, 'accepted');
       setReport(updated);
       onUpdated?.();
+      // Kalender sofort neu laden, damit der neue Wartungstermin erscheint
+      if (updated?.run_id) {
+        getCalendarByRun(updated.run_id)
+          .then((cal) => setCalendar(Array.isArray(cal) ? cal : []))
+          .catch(() => {});
+      }
     } catch (err) {
       alert((err as Error).message || t('report.errorAccept'));
     } finally {
@@ -181,7 +202,10 @@ export default function ReportDetailModal({ reportId, onClose, onUpdated }: Repo
   // Einmalige Darstellung: Ursache = cause oder hypothesis; Maßnahmen = recommended_measures oder recommendation
   const causeText = (cause && cause.trim()) ? cause : (hypothesis && hypothesis.trim()) ? hypothesis : undefined;
   const measuresText = (recommendedMeasuresContent && recommendedMeasuresContent.trim()) ? recommendedMeasuresContent : (recommendation && recommendation.trim()) ? recommendation : undefined;
-  const showWhatWhere = whatWhere && whatWhere.trim() && whatWhere.trim() !== (report?.summary || '').trim();
+  const norm = (s: string) => (s || '').trim().replace(/\s+/g, ' ');
+  const showWhatWhere = whatWhere && norm(whatWhere) !== norm(report?.summary || '');
+  const summaryText = report?.summary || '—';
+  const summaryShort = summaryText.length > 220 ? summaryText.slice(0, 220).trim() + '…' : summaryText;
 
   const formatDateTime = (s: string) => {
     try {
@@ -246,17 +270,17 @@ export default function ReportDetailModal({ reportId, onClose, onUpdated }: Repo
                 )}
               </div>
 
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-1">{t('report.summary')}</h3>
+              <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-3 space-y-1">
+                <h3 className="text-sm font-semibold text-gray-700">{t('report.summary')}</h3>
                 <p
                   className="text-sm text-gray-800 whitespace-pre-wrap break-words [&_strong]:font-bold [&_em]:italic"
-                  dangerouslySetInnerHTML={{ __html: formatReportText(report.summary || '—') }}
+                  dangerouslySetInnerHTML={{ __html: formatReportText(summaryShort) }}
                 />
               </div>
 
               {showWhatWhere && (
-                <div>
-                  <h3 className="text-sm font-semibold text-gray-700 mb-1">{t('report.whatWhere')}</h3>
+                <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-3 space-y-1">
+                  <h3 className="text-sm font-semibold text-gray-700">{t('report.whatWhere')}</h3>
                   <p
                     className="text-sm text-gray-800 whitespace-pre-wrap break-words [&_strong]:font-bold [&_em]:italic"
                     dangerouslySetInnerHTML={{ __html: formatReportText(whatWhere) }}
@@ -264,16 +288,16 @@ export default function ReportDetailModal({ reportId, onClose, onUpdated }: Repo
                 </div>
               )}
 
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-1">{t('report.cause')}</h3>
+              <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-3 space-y-1">
+                <h3 className="text-sm font-semibold text-gray-700">{t('report.cause')}</h3>
                 <p
                   className="text-sm text-gray-800 whitespace-pre-wrap break-words [&_strong]:font-bold [&_em]:italic"
                   dangerouslySetInnerHTML={{ __html: formatReportText(causeText || '—') }}
                 />
               </div>
 
-              <div>
-                <h3 className="text-sm font-semibold text-gray-700 mb-1">{t('report.recommendedMeasures')}</h3>
+              <div className="rounded-lg border border-gray-100 bg-gray-50/50 p-3 space-y-1">
+                <h3 className="text-sm font-semibold text-gray-700">{t('report.recommendedMeasures')}</h3>
                 <p
                   className="text-sm text-gray-800 whitespace-pre-wrap break-words [&_strong]:font-bold [&_em]:italic"
                   dangerouslySetInnerHTML={{ __html: formatReportText(measuresText || '—') }}
@@ -283,31 +307,38 @@ export default function ReportDetailModal({ reportId, onClose, onUpdated }: Repo
               <div>
                 <h3 className="text-sm font-semibold text-gray-700 mb-1">{t('report.teamAndSchedule')}</h3>
                 <p className="text-xs text-gray-500 mb-2">{t('report.teamAndScheduleHint')}</p>
-                {calendar.length === 0 ? (
+                {calendarForDisplay.length === 0 ? (
                   <p className="text-sm text-gray-600">{t('report.noPlansYet')}</p>
                 ) : (
-                  <ul className="space-y-2">
-                    {calendar.slice(0, 3).map((entry, index) => (
-                      <li key={entry.id} className="text-sm text-gray-800 p-2 rounded-lg bg-gray-50 border border-gray-100">
-                        {index === 0 && (
-                          <span className="inline-block text-xs font-semibold text-[var(--primary)] bg-[var(--primary)]/10 px-2 py-0.5 rounded mb-1.5">
-                            {t('report.recommended')}
-                          </span>
-                        )}
-                        <span className="font-medium">{t('report.team')}: </span>
-                        {entry.team_id || ''}
-                        <span className="mx-2">·</span>
-                        <span className="font-medium">{t('report.timeWindow')}: </span>
-                        {formatDateTime(entry.start)} – {formatDateTime(entry.end)}
-                        {entry.title && (
-                          <>
-                            <span className="mx-2">·</span>
-                            <span className="font-medium">{t('report.reason')}: </span>
-                            <span className="text-gray-700">{entry.title}</span>
-                          </>
-                        )}
-                      </li>
-                    ))}
+                  <ul className="space-y-1">
+                    {calendarForDisplay.slice(0, 10).map((entry, index) => {
+                      const isExpanded = expandedCalendarId === entry.id;
+                      const title = entry.title || t('report.appointment');
+                      return (
+                        <li key={entry.id} className="rounded-lg border border-gray-100 bg-gray-50 overflow-hidden">
+                          <button
+                            type="button"
+                            onClick={() => setExpandedCalendarId(isExpanded ? null : entry.id)}
+                            className="w-full text-left px-3 py-2 text-sm font-medium text-gray-800 hover:bg-gray-100 flex items-center justify-between gap-2"
+                          >
+                            {index === 0 && (
+                              <span className="shrink-0 text-xs font-semibold text-[var(--primary)] bg-[var(--primary)]/10 px-2 py-0.5 rounded">
+                                {t('report.recommended')}
+                              </span>
+                            )}
+                            <span className="truncate">{title}</span>
+                            <span className="shrink-0 text-gray-400" aria-hidden>{isExpanded ? '▼' : '▶'}</span>
+                          </button>
+                          {isExpanded && (
+                            <div className="px-3 pb-3 pt-0 text-sm text-gray-700 border-t border-gray-100 space-y-1">
+                              <p><span className="font-medium">{t('report.team')}: </span>{entry.team_id || '—'}</p>
+                              <p><span className="font-medium">{t('report.timeWindow')}: </span><span className="whitespace-nowrap">{formatDateTime(entry.start)} – {formatDateTime(entry.end)}</span></p>
+                              {entry.title && <p><span className="font-medium">{t('report.reason')}: </span>{entry.title}</p>}
+                            </div>
+                          )}
+                        </li>
+                      );
+                    })}
                   </ul>
                 )}
               </div>

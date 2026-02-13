@@ -31,7 +31,10 @@ _graph = None
 
 STEP_LABELS = {
     "watchdog": "Telemetrie & Anomalien prüfen, ggf. Report erstellen",
+    "scheduler": "Zeitfenster & Kapazität vorschlagen",
     "planner": "Wartungsplan aus Reports erstellen",
+    "field_technician": "Teams den Einsätzen zuordnen (Ort, Skills)",
+    "inventory": "Lagerbestand prüfen, Nachbestellvorschläge",
     "procurement": "Ersatzteile bewerten & Nachbestellung prüfen",
 }
 

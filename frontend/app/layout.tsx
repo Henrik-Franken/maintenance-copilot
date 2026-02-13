@@ -7,7 +7,7 @@ import SettingsIcon from "@/components/shared/SettingsIcon";
 
 export const metadata: Metadata = {
   title: "Predictive Maintenance Agent V2",
-  description: "Interactive showcase for Predictive Maintenance (Multi-Industry)",
+  description: "Interactive showcase for what Agentic AI can do in maintenance (Multi-Industry)",
 };
 
 export default function RootLayout({

@@ -30,7 +30,7 @@ export async function POST(
     const [calendarSlots, teams] = report.run_id
       ? await Promise.all([
           getCalendarByRun(report.run_id).then((cal) => (Array.isArray(cal) ? cal.slice(0, 10) : [])),
-          getMaintenanceTeams().then((t) => (Array.isArray(t) ? t : [])),
+          getMaintenanceTeams(report.run_id ?? undefined).then((t) => (Array.isArray(t) ? t : [])),
         ])
       : [[], []];
     const controller = new AbortController();

@@ -133,8 +133,11 @@ export async function getDeviceById(deviceId: number, industryCode?: string | nu
   return devices.find(d => d.id === deviceId) || null;
 }
 
-export async function getMaintenanceTeams(): Promise<MaintenanceTeam[]> {
-  const result = await request<MaintenanceTeam[]>(`${API_BASE}/api/teams`);
+export async function getMaintenanceTeams(runId?: number | null): Promise<MaintenanceTeam[]> {
+  const url = runId != null && Number.isFinite(runId)
+    ? `${API_BASE}/api/teams?run_id=${runId}`
+    : `${API_BASE}/api/teams`;
+  const result = await request<MaintenanceTeam[]>(url);
   return Array.isArray(result) ? result : [];
 }
 

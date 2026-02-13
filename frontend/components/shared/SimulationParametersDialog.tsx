@@ -303,7 +303,7 @@ export default function SimulationParametersDialog({
                             type="number"
                             min="0"
                             max="1"
-                            step="0.1"
+                            step="0.01"
                             value={params.fault_probabilities[f.code] ?? 0}
                             onChange={(e) =>
                               setParams((prev) => ({

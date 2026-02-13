@@ -12,7 +12,7 @@
   },
   "landing": {
     "title": "Maintenance Copilot",
-    "subtitle": "Interactive showcase for Maintenance Copilot in the energy sector",
+    "subtitle": "Interactive showcase to demonstrate what Agentic AI can do in maintenance",
     "demoMode": "Demo Mode",
     "comparison": "Comparison (Rule-based vs Agentic AI)",
     "agenticOnly": "Agentic AI Only",
@@ -133,7 +133,9 @@
     "storyView": "Story view",
     "detailView": "Detail view",
     "whatHappensNow": "What's happening now",
-    "agentProcessPipeline": "AI agent process"
+    "agentProcessPipeline": "AI agent process",
+    "map": "Map",
+    "agentNetwork": "Agent network"
   },
   "activityLog": {
     "title": "Activity log",
@@ -169,11 +171,17 @@
     "stepsTitle": "What the AI is doing (steps)",
     "stepsCount": "{{n}} step(s)",
     "noStepsYet": "No steps yet (start run).",
-    "watchdog": "Watchdog (Monitoring)",
-    "planner": "Planner (Maintenance planning)",
-    "procurement": "Procurement (Spare parts)",
+    "watchdog": "Watchdog Agent",
+    "scheduler": "Scheduler Agent",
+    "planner": "Planner Agent",
+    "field_technician": "Field Technician Agent",
+    "inventory": "Inventory Agent",
+    "procurement": "Procurement Agent",
     "stepWatchdog": "Check telemetry & anomalies, create report if needed",
+    "stepScheduler": "Suggest time slots & capacity",
     "stepPlanner": "Create maintenance plan from reports",
+    "stepField_technician": "Assign teams to jobs (location, skills)",
+    "stepInventory": "Check stock, reorder suggestions",
     "stepProcurement": "Evaluate spare parts & check reorder",
     "reportsCount": "{{n}} report(s)",
     "noReportsYet": "No reports yet.",
@@ -217,6 +225,7 @@
   },
   "calendar": {
     "title": "Calendar overview",
+    "team": "Team",
     "loading": "Loading…",
     "noTeam": "No team",
     "noAppointments": "No appointments. Tabs appear when there are appointments per team.",
@@ -224,7 +233,8 @@
     "appointmentsCount": "{{n}} of {{total}} appointment(s) in current team",
     "time": "Time",
     "today": "(today)",
-    "appointment": "Appointment"
+    "appointment": "Appointment",
+    "details": "Details (Report)"
   },
   "report": {
     "reportId": "Report #",
@@ -243,6 +253,7 @@
     "timeWindow": "Time window",
     "reason": "Reason",
     "recommended": "Recommended",
+    "appointment": "Maintenance appointment",
     "fullText": "Full report text",
     "recommendedParts": "Recommended parts",
     "hypothesis": "Hypothesis",

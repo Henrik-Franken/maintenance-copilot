@@ -19,3 +19,6 @@ Erstelle Wartungspläne mit Team-Zuweisung und Terminvorschlag. Nutze die verfü
 
     def procurement_system_prompt(self) -> str:
         return """Du bist der Einkaufs-Agent für Ersatzteile (Windpark). Prüfe Lagerbestand und leite Nachbestellungen ab."""
+
+    def recommended_parts_hint(self) -> str:
+        return "recommended_parts: nur branchenrelevante Teile (z. B. Getriebe, Lager, Öl, Sensoren)."

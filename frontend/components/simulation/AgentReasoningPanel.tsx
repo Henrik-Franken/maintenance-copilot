@@ -34,7 +34,7 @@ interface StepItem {
   ts?: string;
 }
 
-const AGENTS = ['watchdog', 'planner', 'procurement'] as const;
+const AGENTS = ['watchdog', 'scheduler', 'planner', 'field_technician', 'inventory', 'procurement'] as const;
 
 export default function AgentReasoningPanel({ runId, hideTitle, embedded }: AgentReasoningPanelProps) {
   const { t } = useTranslation();
@@ -46,7 +46,7 @@ export default function AgentReasoningPanel({ runId, hideTitle, embedded }: Agen
   }>({});
   const [steps, setSteps] = useState<StepItem[]>([]);
   const [loading, setLoading] = useState(true);
-  const [expanded, setExpanded] = useState<Record<string, boolean>>({ steps: true, watchdog: true, planner: true, procurement: true });
+  const [expanded, setExpanded] = useState<Record<string, boolean>>({ steps: true, watchdog: true, scheduler: true, planner: true, field_technician: true, inventory: true, procurement: true });
 
   useEffect(() => {
     let cancelled = false;
@@ -111,6 +111,18 @@ export default function AgentReasoningPanel({ runId, hideTitle, embedded }: Agen
     }
   };
 
+  const agentIcon = (agent: string) => {
+    switch (agent) {
+      case 'watchdog': return '🔍';
+      case 'scheduler': return '📅';
+      case 'planner': return '📋';
+      case 'field_technician': return '👷';
+      case 'inventory': return '📦';
+      case 'procurement': return '🛒';
+      default: return '•';
+    }
+  };
+
   const content = (
     <>
       {!hideTitle && (
@@ -144,7 +156,7 @@ export default function AgentReasoningPanel({ runId, hideTitle, embedded }: Agen
               const isActive = currentAgent === agent;
               const statusLine = getAgentStatusLine(agent);
               const label = t(`agentReasoning.${agent}` as 'agentReasoning.watchdog');
-              const icon = agent === 'watchdog' ? '🔍' : agent === 'planner' ? '📋' : '📦';
+              const icon = agentIcon(agent);
               return (
                 <div
                   key={agent}

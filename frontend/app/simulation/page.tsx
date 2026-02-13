@@ -7,13 +7,13 @@ import dynamic from 'next/dynamic';
 
 // Dynamisch importieren, um SSR-Probleme zu vermeiden
 const DispatchMap = dynamic(() => import('@/components/simulation/DispatchMap'), { ssr: false });
+import AgentNetworkGraph from '@/components/simulation/AgentNetworkGraph';
 import ActivityTracker from '@/components/simulation/ActivityTracker';
 import ActivityLog from '@/components/simulation/ActivityLog';
 import DecisionOverview from '@/components/simulation/DecisionOverview';
 import CalendarOverview from '@/components/simulation/CalendarOverview';
 import AssetDashboard from '@/components/simulation/AssetDashboard';
 import AgentReasoningPanel from '@/components/simulation/AgentReasoningPanel';
-import AgentProcessPipeline from '@/components/simulation/AgentProcessPipeline';
 import WhatHappensNow from '@/components/simulation/WhatHappensNow';
 import { getScenarioRunById, getScenarioRuns, getIndustries, pauseScenarioRun, resumeScenarioRun, stopScenarioRun, triggerRunAgents } from '@/lib/api/client';
 import { useIndustry } from '@/lib/industry';
@@ -40,7 +40,9 @@ function SimulationContent({ runIdParam }: { runIdParam: string | null }) {
   const [calendarRefreshTrigger, setCalendarRefreshTrigger] = useState(0);
   /** Story-Ansicht (für Publikum) vs. Detail-Ansicht (Karte + Seitenleisten) */
   const [viewMode, setViewMode] = useState<'story' | 'detail'>('story');
-  const [detailsTab, setDetailsTab] = useState<'map' | 'activity'>('map');
+  const [detailsTab, setDetailsTab] = useState<'map' | 'network' | 'activity'>('map');
+  /** Rechte Spalte: Reiter damit alles ohne Seiten-Scroll in 16:9 passt */
+  const [rightTab, setRightTab] = useState<'status' | 'reports' | 'calendar'>('status');
   /** Wenn keine runId in URL: prüfen, ob ein Run läuft → dann weiterleiten */
   const [noRunIdChecked, setNoRunIdChecked] = useState(false);
 
@@ -335,80 +337,126 @@ function SimulationContent({ runIdParam }: { runIdParam: string | null }) {
         </div>
       </div>
 
-      <div className="container mx-auto p-4 space-y-4">
+      <div className="container mx-auto p-4 max-w-[1920px] h-[calc(100vh-6.5rem)] min-h-0 flex flex-col">
         {viewMode === 'story' ? (
-          /* Story-Ansicht: Was passiert gerade → KI-Agenten-Prozess → Reports & Entscheidungen → Details (Karte / Activity Log) */
+          /* Story-Ansicht: 16:9-Denke – eine Seite ohne Scroll, alles in Reiter */
           <>
-            <section className="space-y-4">
-              <WhatHappensNow
-                runId={runId}
-                onDeviceClick={(deviceId) => setSelectedDeviceId(deviceId)}
-              />
-            </section>
-            <section>
-              <AgentProcessPipeline runId={runId} />
-            </section>
-            <section>
-              <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-3">{t('simulation.reportsAndDecisions')}</h2>
-              <div id="decision-overview" className="bg-white border border-[var(--border)] rounded-xl shadow-[var(--shadow-md)] p-4 scroll-mt-4" style={{ minHeight: '280px' }}>
-                <DecisionOverview
-                  runId={runId}
-                  onReportAccepted={() => setCalendarRefreshTrigger((k) => k + 1)}
-                />
-              </div>
-            </section>
-            <section className="pt-4 border-t border-[var(--border)]">
-              <div className="flex gap-2 mb-3">
-                <button
-                  type="button"
-                  onClick={() => setDetailsTab('map')}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${detailsTab === 'map' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
-                >
-                  Karte
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setDetailsTab('activity')}
-                  className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${detailsTab === 'activity' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
-                >
-                  {t('simulation.activityLog')}
-                </button>
-              </div>
-              {detailsTab === 'map' ? (
-                <div className="bg-white border border-[var(--border)] rounded-xl shadow-[var(--shadow-md)] p-4 min-h-[400px]">
-                  <DispatchMap
-                    runId={runId}
-                    selectedDeviceId={selectedDeviceId || undefined}
-                    onDeviceClick={(deviceId) => setSelectedDeviceId(deviceId)}
-                  />
+            <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 flex-1 min-h-0">
+              {/* Linke Spalte: Reiter Karte | Agenten-Netzwerk | Aktivitätslog */}
+              <section className="flex flex-col min-h-[280px] lg:min-h-0 lg:h-full">
+                <div className="flex gap-2 mb-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setDetailsTab('map')}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${detailsTab === 'map' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
+                  >
+                    {t('simulation.map')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailsTab('network')}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${detailsTab === 'network' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
+                  >
+                    {t('simulation.agentNetwork')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDetailsTab('activity')}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${detailsTab === 'activity' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
+                  >
+                    {t('simulation.activityLog')}
+                  </button>
                 </div>
-              ) : (
-                <div className="bg-white border border-[var(--border)] rounded-xl shadow-[var(--shadow-md)] overflow-hidden flex flex-col" style={{ minHeight: '400px' }}>
-                  <ActivityLog
-                    runId={runId}
-                    onDeviceClick={(deviceId) => setSelectedDeviceId(deviceId)}
-                    hideTitle
-                  />
-                </div>
-              )}
-            </section>
-            {!selectedDeviceId && (
-              <section className="w-full">
-                <div className="bg-white border border-[var(--border)] rounded-xl shadow-[var(--shadow-md)] p-4 w-full" style={{ minHeight: '260px' }}>
-                  <CalendarOverview
-                    runId={runId}
-                    runStatus={run?.status}
-                    refreshTrigger={calendarRefreshTrigger}
-                  />
+                <div className="flex-1 min-h-0 overflow-hidden flex flex-col rounded-xl border border-[var(--border)] bg-white shadow-[var(--shadow-md)]">
+                  {detailsTab === 'map' && (
+                    <div className="flex-1 min-h-0 p-4 overflow-auto">
+                      <DispatchMap
+                        runId={runId}
+                        selectedDeviceId={selectedDeviceId || undefined}
+                        onDeviceClick={(deviceId) => setSelectedDeviceId(deviceId)}
+                      />
+                    </div>
+                  )}
+                  {detailsTab === 'network' && (
+                    <div className="flex-1 min-h-0 p-4 overflow-auto">
+                      <AgentNetworkGraph />
+                    </div>
+                  )}
+                  {detailsTab === 'activity' && (
+                    <div className="flex-1 min-h-0 overflow-auto flex flex-col">
+                      <ActivityLog
+                        runId={runId}
+                        onDeviceClick={(deviceId) => setSelectedDeviceId(deviceId)}
+                        hideTitle
+                      />
+                    </div>
+                  )}
                 </div>
               </section>
-            )}
+
+              {/* Rechte Spalte: Reiter Status | Reports | Kalender – alles ohne Seiten-Scroll */}
+              <section className="flex flex-col min-h-[280px] lg:min-h-0 lg:h-full">
+                <div className="flex gap-2 mb-2 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setRightTab('status')}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${rightTab === 'status' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
+                  >
+                    {t('simulation.whatHappensNow')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightTab('reports')}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${rightTab === 'reports' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
+                  >
+                    {t('simulation.reportsAndDecisions')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setRightTab('calendar')}
+                    className={`px-3 py-2 text-sm font-medium rounded-lg transition-colors ${rightTab === 'calendar' ? 'bg-[var(--primary)] text-white' : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--border)]'}`}
+                  >
+                    {t('simulation.calendarOverview')}
+                  </button>
+                </div>
+                <div className="flex-1 min-h-0 overflow-hidden flex flex-col rounded-xl border border-[var(--border)] bg-white shadow-[var(--shadow-md)]">
+                  {rightTab === 'status' && (
+                    <div className="flex-1 min-h-0 overflow-auto p-4">
+                      <WhatHappensNow
+                        runId={runId}
+                        onDeviceClick={(deviceId) => setSelectedDeviceId(deviceId)}
+                      />
+                    </div>
+                  )}
+                  {rightTab === 'reports' && (
+                    <div className="flex-1 min-h-0 overflow-auto p-4" id="decision-overview">
+                      <h2 className="text-lg font-semibold text-[var(--text-primary)] mb-3">{t('simulation.reportsAndDecisions')}</h2>
+                      <DecisionOverview
+                        runId={runId}
+                        onReportAccepted={() => setCalendarRefreshTrigger((k) => k + 1)}
+                      />
+                    </div>
+                  )}
+                  {rightTab === 'calendar' && (
+                    <div className="flex-1 min-h-0 overflow-auto p-4">
+                      <CalendarOverview
+                        runId={runId}
+                        runStatus={run?.status}
+                        refreshTrigger={calendarRefreshTrigger}
+                      />
+                    </div>
+                  )}
+                </div>
+              </section>
+            </div>
             {selectedDeviceId && (
-              <AssetDashboard
-                runId={runId}
-                deviceId={selectedDeviceId}
-                onClose={() => setSelectedDeviceId(null)}
-              />
+              <div className="mt-4 shrink-0">
+                <AssetDashboard
+                  runId={runId}
+                  deviceId={selectedDeviceId}
+                  onClose={() => setSelectedDeviceId(null)}
+                />
+              </div>
             )}
           </>
         ) : (

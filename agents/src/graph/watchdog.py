@@ -122,6 +122,9 @@ def watchdog_node(state: AgentState) -> dict:
             parsed = _parse_llm_report(text)
             if float(parsed.get("confidence", 0.4)) <= 0.3:
                 return {"current_agent": "watchdog", "reports": reports}
+            raw_parts = parsed.get("recommended_parts") or []
+            filtered_parts = getattr(config, "filter_recommended_parts", lambda x: x)(raw_parts)
+            parsed["recommended_parts"] = filtered_parts
             report_id = insert_report(
                 run_id=run_id,
                 device_id=None,
@@ -129,7 +132,7 @@ def watchdog_node(state: AgentState) -> dict:
                 confidence=parsed.get("confidence", 0.4),
                 content={"raw": text, **parsed, "report_type": "predictive"},
                 summary=parsed.get("summary", text[:300]),
-                recommended_parts=parsed.get("recommended_parts"),
+                recommended_parts=filtered_parts,
             )
             reports.append({"id": report_id, "summary": parsed.get("summary"), "severity": "low"})
         except Exception:
@@ -144,6 +147,9 @@ def watchdog_node(state: AgentState) -> dict:
     prompt += "\n\nRun-States: " + str(run_states)[:800]
     prompt += "\n\nAnomalie-Events: " + str(anomalies)[:800]
     prompt += "\n\nErstelle einen Report mit: what_where (Was und wo?), cause (Ursache), recommended_measures (Was tauschen/reparieren, welches Team, wann?), summary, hypothesis, confidence, severity, recommendation, recommended_parts."
+    parts_hint = getattr(config, "recommended_parts_hint", lambda: "")()
+    if parts_hint:
+        prompt += "\n" + parts_hint
 
     try:
         resp = llm.invoke([SystemMessage(content=system_prompt), HumanMessage(content=prompt)])
@@ -154,6 +160,9 @@ def watchdog_node(state: AgentState) -> dict:
         confidence = parsed.get("confidence", 0.5)
         if confidence is not None and float(confidence) <= 0:
             return {"current_agent": "watchdog", "reports": reports}
+        raw_parts = parsed.get("recommended_parts") or []
+        filtered_parts = getattr(config, "filter_recommended_parts", lambda x: x)(raw_parts)
+        parsed["recommended_parts"] = filtered_parts
         device_id = anomalies[0]["device_id"] if anomalies else None
         report_id = insert_report(
             run_id=run_id,
@@ -162,7 +171,7 @@ def watchdog_node(state: AgentState) -> dict:
             confidence=confidence,
             content={"raw": text, **parsed},
             summary=parsed.get("summary", text[:300]),
-            recommended_parts=parsed.get("recommended_parts"),
+            recommended_parts=filtered_parts,
         )
         reports.append({"id": report_id, "summary": parsed.get("summary"), "severity": parsed.get("severity")})
     except Exception as e:

@@ -50,6 +50,7 @@ const MIGRATION_FILES = [
   '12_seed_telco_devices.sql',
   '13_seed_demo_scenarios.sql',
   '14_device_industry_id.sql',
+  '15_seed_telco_more_cells.sql',
 ];
 
 function splitSqlStatements(sql) {

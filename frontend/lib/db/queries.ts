@@ -151,9 +151,19 @@ export async function getDevices(options?: GetDevicesOptions): Promise<Device[]>
   return rows;
 }
 
-export async function getMaintenanceTeams(): Promise<MaintenanceTeam[]> {
+export async function getMaintenanceTeams(runId?: number | null): Promise<MaintenanceTeam[]> {
+  if (runId != null && Number.isFinite(runId)) {
+    const { rows } = await query<MaintenanceTeam>(
+      `SELECT mt.* FROM "Maintenance Team" mt
+       JOIN scenario_run sr ON sr.industry_id = mt.industry_id
+       WHERE sr.run_id = $1
+       ORDER BY mt.id`,
+      [runId]
+    );
+    return rows;
+  }
   const { rows } = await query<MaintenanceTeam>(
-    'SELECT * FROM "Maintenance Team"'
+    'SELECT * FROM "Maintenance Team" ORDER BY id'
   );
   return rows;
 }
@@ -284,7 +294,10 @@ export async function updateMaintenanceReportStatus(
 export async function createPlanAndCalendarForReport(report: MaintenanceReport): Promise<{ planId: number; calendarId: string } | null> {
   const runId = report.run_id;
   const title = (report.summary || `Wartung Report #${report.id}`).slice(0, 200);
-  const teams = await query<{ id: string }>('SELECT id FROM "Maintenance Team" LIMIT 1');
+  const teams = await query<{ id: string }>(
+    'SELECT mt.id FROM "Maintenance Team" mt JOIN scenario_run sr ON sr.industry_id = mt.industry_id WHERE sr.run_id = $1 LIMIT 1',
+    [runId]
+  );
   const teamId = teams.rows[0]?.id;
   if (!teamId) return null;
 

@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from 'react';
 import { MapContainer, TileLayer, Marker, Popup, Polyline, CircleMarker, useMap } from 'react-leaflet';
-import { getDevices, getMaintenanceTeams, getTurbineStates, getTeamPositions } from '@/lib/api/client';
+import { getDevices, getMaintenanceTeams, getTurbineStates, getTeamPositions, getScenarioRunById, getIndustries } from '@/lib/api/client';
 import { useRunRealtime } from '@/hooks/useRealtime';
 import { useIndustry, useIndustryConfig } from '@/lib/industry';
 import type { Device, MaintenanceTeam, TurbineRunState, TeamPosition } from '@/lib/types';
@@ -89,9 +89,19 @@ export default function DispatchMap({ runId, selectedDeviceId, onDeviceClick }: 
 
   const loadData = async () => {
     try {
+      // Industrie für Geräte: aus Kontext oder aus Run (wichtig für Telco, falls Kontext noch nicht gesetzt)
+      let deviceIndustryCode = industryCode ?? undefined;
+      if ((deviceIndustryCode == null || deviceIndustryCode === '') && runId) {
+        const run = await getScenarioRunById(runId);
+        if (run?.industry_id) {
+          const industries = await getIndustries();
+          const ind = industries.find((i: { id: number }) => i.id === run.industry_id);
+          deviceIndustryCode = ind?.code ?? undefined;
+        }
+      }
       const [devicesData, teamsData, statesData, positionsData] = await Promise.all([
-        getDevices(industryCode ?? undefined),
-        getMaintenanceTeams(),
+        getDevices(deviceIndustryCode),
+        getMaintenanceTeams(runId),
         getTurbineStates(runId),
         getTeamPositions(runId),
       ]);

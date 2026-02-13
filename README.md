@@ -2,11 +2,24 @@
 
 Interaktiver Showcase für Predictive Maintenance (Energie, Telekommunikation). Nutzt **Next.js**-Frontend, **PostgreSQL** und einen **LangGraph-basierten Agenten-Layer** (Python); Observability mit **Langfuse**.
 
-**Produktion mit Docker:** Siehe **[DEPLOY.md](DEPLOY.md)** – alle Container (App, Postgres, Agents, Simulation-Worker, Team-Movement, Langfuse) mit einer Anleitung.
+**Produktion mit Docker:** Siehe **[DEPLOY.md](DEPLOY.md)** – vollständige Anleitung, damit auf einer **anderen Maschine** mit minimalem Aufwand alles läuft (nur Docker nötig).
 
 ---
 
-## Schnellstart zum Testen
+## Auf anderer Maschine zum Laufen bringen (minimal)
+
+1. **Projekt klonen oder Ordner kopieren**, dann in den Projektordner wechseln.
+2. **Umgebung anlegen:** `cp .env.example .env` (für Produktion ggf. `POSTGRES_PASSWORD` in `.env` anpassen).
+3. **Alles starten:** `docker compose up -d --build`
+4. **Im Browser:** http://localhost:6715/settings → **„Migrationen ausführen“** klicken, optional **„Demo-Daten einfügen“**.
+
+**Alternativ ein Skript:** `node scripts/setup-production.js` legt bei Bedarf `.env` an und startet alle Container; danach die angezeigten Schritte im Browser ausführen.
+
+Details und Sicherheitshinweise: **[DEPLOY.md](DEPLOY.md)**.
+
+---
+
+## Schnellstart zum Testen (lokale Entwicklung)
 
 **Einmalig:** `.env` anlegen (z. B. `copy .env.example .env`) und eintragen:
    - **DATABASE_URL** (z. B. `postgresql://postgres:postgres@localhost:5434/maintenance_copilot`)
@@ -25,7 +38,7 @@ Dabei werden **Postgres**, **Agents**, **Simulation-Worker** und **Team-Movement
 Anschließend **im Browser** öffnen:
 
    - **http://localhost:6715** → App
-   - **http://localhost:6715/settings** → Datenbank-Status, Migrationen, **Langfuse** öffnen (Port 3001)
+   - **http://localhost:6715/settings** → Datenbank-Status, Migrationen, **Langfuse** öffnen (Port 3002)
 
 ---
 
@@ -49,7 +62,7 @@ Anschließend **im Browser** öffnen:
    - **App**: http://localhost:6715  
    - **Einstellungen**: http://localhost:6715/settings  
      - Datenbank-Status prüfen, **Migrationen ausführen**, Demo-Daten einfügen  
-     - **Langfuse** öffnen (Observability für Agenten-Traces): http://localhost:3001  
+     - **Langfuse** öffnen (Observability für Agenten-Traces): http://localhost:3002  
 
 ---
 
@@ -70,23 +83,22 @@ Falls du eine bestehende Supabase-Datenbank hast:
 ## Produktiv mit Docker (alle Dienste im Container)
 
 ```bash
-docker compose up -d
+docker compose up -d --build
 ```
 
 - **App**: http://localhost:6715  
-- **PostgreSQL**: Port 5434 (lokal gemappt)
-- **Langfuse** (wenn im docker-compose): http://localhost:3001  
-- **Agents**: Python FastAPI-Service für LangGraph-Agenten
-- **Simulation-Worker**: Ticks, Telemetrie, Anomalien für laufende Simulationen
-- **Team-Movement**: Bewegungen der Wartungsteams
+- **PostgreSQL**: Port 5434 (vom Host erreichbar)
+- **Langfuse**: http://localhost:3002  
+- **Agents**, **Simulation-Worker**, **Team-Movement**: laufen intern
 
-Lokal ohne App-Container: `docker compose up -d postgres simulation-worker team-movement agents` und `npm run dev` im Frontend – so läuft die Simulation mit Ticks und Agenten.
+Nach dem ersten Start: **http://localhost:6715/settings** → Migrationen ausführen. Ausführliche Anleitung: **[DEPLOY.md](DEPLOY.md)**.
 
 ---
 
 ## Weitere Dokumentation
 
-- **[DOCUMENTATION.md](./DOCUMENTATION.md)** – Was das Tool kann, Aktivitätslog, KI-Aktivität, Karte, Turbinen
+- **[DEPLOY.md](./DEPLOY.md)** – Produktion mit Docker, Auf neuer Maschine in wenigen Schritten
+- **[DOCUMENTATION.md](./DOCUMENTATION.md)** – Was das Tool kann, Aktivitätslog, KI-Aktivität, Karte, Industrien
 - **[DOCKER_SETUP.md](./DOCKER_SETUP.md)** – Docker-Installation und PostgreSQL-Setup
 - **[DOCKER_DESKTOP_LINUX.md](./DOCKER_DESKTOP_LINUX.md)** – Docker Desktop unter Linux starten
 - **[POSTGRES_PORTABLE.md](./POSTGRES_PORTABLE.md)** – Portable PostgreSQL ohne Admin-Rechte
@@ -133,24 +145,19 @@ Maintenance Copilot/
 
 ---
 
-## Repository auf GitHub hochladen
+## Repository hochladen (z. B. GitHub)
 
-Das Projekt ist git-ready (Branch `main`, initialer Commit). Neues GitHub-Repo anlegen und pushen:
+1. **Auf GitHub**: [New repository](https://github.com/new) anlegen (z. B. `maintenance-copilot`), ohne README/.gitignore.
 
-1. **Auf GitHub**: [New repository](https://github.com/new) → Name z. B. `maintenance-copilot` (privat oder öffentlich) → **Create repository** (ohne README/ .gitignore).
-
-2. **Im Projektordner** (einmalig Remote setzen und pushen):
-
+2. **Im Projektordner** (falls noch kein Git-Repo):
    ```bash
+   git init
+   git add .
+   git commit -m "Initial commit – Maintenance Copilot"
+   git branch -M main
    git remote add origin https://github.com/DEIN_USERNAME/maintenance-copilot.git
    git push -u origin main
    ```
-
    Oder mit SSH: `git@github.com:DEIN_USERNAME/maintenance-copilot.git`
 
-3. **Optional** – Git-Identität für dieses Repo anpassen:
-
-   ```bash
-   git config user.name "Dein Name"
-   git config user.email "deine@email.de"
-   ```
+3. **.env** wird nicht mit hochgeladen (steht in `.gitignore`). Auf der anderen Maschine: `cp .env.example .env` und dann Schritte aus **[DEPLOY.md](DEPLOY.md)**.

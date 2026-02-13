@@ -21,6 +21,7 @@ def planner_node(state: AgentState) -> dict:
     if not pending:
         return {"current_agent": "planner", "plans": plans}
 
+    suggested_slots = state.get("suggested_slots") or []
     teams = get_teams(run_id)
     calendar = get_calendar_entries(run_id)
 
@@ -32,7 +33,8 @@ def planner_node(state: AgentState) -> dict:
         api_key=api_key,
         temperature=0,
     )
-    prompt = f"Reports: {pending[:3]}\nTeams: {teams[:5]}\nKalender: {calendar[:5]}\nErstelle einen Wartungsplan (Team, Termin, Kurzbeschreibung)."
+    slots_text = f"Vorgeschlagene Zeitfenster (Scheduler): {suggested_slots[:10]}\n" if suggested_slots else ""
+    prompt = f"Reports: {pending[:3]}\n{slots_text}Teams: {teams[:5]}\nKalender: {calendar[:5]}\nErstelle einen Wartungsplan (Team, Termin, Kurzbeschreibung)."
     try:
         resp = llm.invoke([
             SystemMessage(content=system_prompt),

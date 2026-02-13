@@ -15,6 +15,7 @@ def procurement_node(state: AgentState) -> dict:
     config = get_industry_config(industry_code)
 
     reports = state.get("reports") or []
+    reorder_suggestions = state.get("reorder_suggestions") or []
     spares = get_spares()
     lang = state.get("language") or "de"
     system_prompt = config.procurement_system_prompt() + "\n" + config.language_instruction(lang)
@@ -25,7 +26,8 @@ def procurement_node(state: AgentState) -> dict:
         api_key=api_key,
         temperature=0,
     )
-    prompt = f"Reports (benötigte Teile): {reports}\nLagerbestand: {spares[:10]}\nKurz bewerten: Reicht der Bestand? Nachbestellung nötig?"
+    suggestions_text = f"Nachbestellvorschläge (Lager-Agent): {reorder_suggestions[:5]}\n" if reorder_suggestions else ""
+    prompt = f"Reports: {reports[:5]}\n{suggestions_text}Lagerbestand: {spares[:10]}\nKurz bewerten: Reicht der Bestand? Nachbestellung nötig?"
     try:
         resp = llm.invoke([
             SystemMessage(content=system_prompt),

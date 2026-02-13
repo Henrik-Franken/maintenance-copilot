@@ -4,7 +4,17 @@ import { useState, useEffect, useMemo } from 'react';
 import { getCalendarByRun } from '@/lib/api/client';
 import { useCalendarRunRealtime } from '@/hooks/useRealtime';
 import { useTranslation } from '@/hooks/useTranslation';
+import ReportDetailModal from '@/components/simulation/ReportDetailModal';
 import type { Calendar } from '@/lib/types';
+
+/** Report-ID aus Kalender-IDs vom Typ cal-report-<reportId>-... extrahieren (z. B. nach Report-Annahme). */
+function getReportIdFromCalendarId(calendarId: string): number | null {
+  if (!calendarId.startsWith('cal-report-')) return null;
+  const parts = calendarId.split('-');
+  if (parts.length < 3) return null;
+  const num = parseInt(parts[2], 10);
+  return Number.isFinite(num) ? num : null;
+}
 
 interface CalendarOverviewProps {
   runId: number;
@@ -69,6 +79,8 @@ export default function CalendarOverview({ runId, refreshTrigger }: CalendarOver
   const [loading, setLoading] = useState(true);
   const [activeTeamId, setActiveTeamId] = useState<string | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedEntry, setSelectedEntry] = useState<Calendar | null>(null);
+  const [reportIdForModal, setReportIdForModal] = useState<number | null>(null);
 
   const loadData = async () => {
     try {
@@ -128,6 +140,12 @@ export default function CalendarOverview({ runId, refreshTrigger }: CalendarOver
     [teamEntries, searchQuery]
   );
 
+  function formatEntryTime(entry: Calendar): string {
+    const start = new Date(entry.start);
+    const end = new Date(entry.end);
+    return `${start.toLocaleString(undefined, { dateStyle: 'short', timeStyle: 'short' })} – ${end.toLocaleString(undefined, { timeStyle: 'short' })}`;
+  }
+
   function WeekGrid({ entries }: { entries: Calendar[] }) {
     return (
       <table className="w-full border border-[var(--border)] rounded text-xs" style={{ minWidth: '560px' }}>
@@ -173,12 +191,15 @@ export default function CalendarOverview({ runId, refreshTrigger }: CalendarOver
                     ) : (
                       <ul className="space-y-0.5">
                         {cellEntries.slice(0, 2).map((entry) => (
-                          <li
-                            key={entry.id}
-                            className={`truncate px-1.5 py-0.5 rounded ${getStatusColor(entry.kind)}`}
-                            title={`${entry.title || t('calendar.appointment')} · ${new Date(entry.start).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })}`}
-                          >
-                            <span className="block truncate">{entry.title || t('calendar.appointment')}</span>
+                          <li key={entry.id}>
+                            <button
+                              type="button"
+                              onClick={() => setSelectedEntry(selectedEntry?.id === entry.id ? null : entry)}
+                              className={`w-full text-left truncate block px-1.5 py-0.5 rounded ${getStatusColor(entry.kind)} hover:opacity-90`}
+                              title={entry.title || t('calendar.appointment')}
+                            >
+                              {entry.title || t('calendar.appointment')}
+                            </button>
                           </li>
                         ))}
                         {cellEntries.length > 2 && (
@@ -222,28 +243,76 @@ export default function CalendarOverview({ runId, refreshTrigger }: CalendarOver
             )}
           </div>
 
-          {/* Reiter pro Team */}
-          <div className="flex flex-wrap gap-1 border-b border-[var(--border)] pb-2 mb-2">
-            {teamIds.map((teamId) => (
-              <button
-                key={teamId}
-                type="button"
-                onClick={() => setActiveTeamId(teamId)}
-                className={`px-3 py-1.5 rounded-t-lg text-sm font-medium transition-colors duration-200 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:ring-offset-2 ${
-                  effectiveTeamId === teamId
-                    ? 'bg-[var(--primary)] text-white'
-                    : 'bg-[var(--background-tertiary)] text-[var(--text-secondary)] hover:bg-[var(--background-secondary)]'
-                }`}
-              >
-                {teamId}
-              </button>
-            ))}
+          {/* Team-Auswahl als Dropdown */}
+          <div className="border-b border-[var(--border)] pb-2 mb-2">
+            <label htmlFor="calendar-team-select" className="block text-sm font-medium text-[var(--text-secondary)] mb-1">
+              {t('calendar.team')}
+            </label>
+            <select
+              id="calendar-team-select"
+              value={effectiveTeamId ?? ''}
+              onChange={(e) => setActiveTeamId(e.target.value || null)}
+              className="w-full max-w-xs border border-[var(--border)] rounded-lg px-3 py-2 text-sm bg-white text-[var(--text-primary)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/30 focus:border-[var(--primary)]"
+              aria-label={t('calendar.team')}
+            >
+              {teamIds.map((teamId) => (
+                <option key={teamId} value={teamId}>
+                  {teamId}
+                </option>
+              ))}
+            </select>
           </div>
 
           {/* Wochenplan des gewählten Teams (gefiltert nach Suche) */}
           <div className="flex-1 overflow-auto min-h-0">
             <WeekGrid entries={filteredEntries} />
           </div>
+
+          {/* Detailansicht bei Klick auf einen Termin */}
+          {selectedEntry && (
+            <div className="mt-3 p-3 rounded-lg border-2 border-[var(--primary)]/30 bg-[var(--background-secondary)]">
+              <div className="flex justify-between items-start gap-2">
+                <h3 className="text-sm font-semibold text-[var(--text-primary)]">
+                  {selectedEntry.title || t('calendar.appointment')}
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setSelectedEntry(null)}
+                  className="text-[var(--text-tertiary)] hover:text-[var(--text-primary)] p-0.5"
+                  aria-label={t('common.close')}
+                >
+                  ✕
+                </button>
+              </div>
+              <dl className="mt-2 text-xs text-[var(--text-secondary)] space-y-1">
+                <div><dt className="font-medium inline">{t('report.team')}: </dt><dd className="inline">{selectedEntry.team_id || '—'}</dd></div>
+                <div><dt className="font-medium inline">{t('report.timeWindow')}: </dt><dd className="inline whitespace-nowrap">{formatEntryTime(selectedEntry)}</dd></div>
+              </dl>
+              {getReportIdFromCalendarId(selectedEntry.id) != null && (
+                <div className="mt-3">
+                  <button
+                    type="button"
+                    onClick={() => setReportIdForModal(getReportIdFromCalendarId(selectedEntry.id))}
+                    className="px-3 py-1.5 text-sm font-medium rounded-lg bg-[var(--primary)] text-white hover:opacity-90 focus:outline-none focus:ring-2 focus:ring-[var(--primary)]/50"
+                  >
+                    {t('calendar.details')}
+                  </button>
+                </div>
+              )}
+            </div>
+          )}
+
+          {reportIdForModal != null && (
+            <ReportDetailModal
+              reportId={reportIdForModal}
+              preferredTeamId={selectedEntry?.team_id ?? undefined}
+              onClose={() => setReportIdForModal(null)}
+              onUpdated={() => {
+                setReportIdForModal(null);
+                loadData();
+              }}
+            />
+          )}
         </>
       )}
     </div>

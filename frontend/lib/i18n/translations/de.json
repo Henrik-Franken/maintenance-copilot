@@ -12,7 +12,7 @@
   },
   "landing": {
     "title": "Maintenance Copilot",
-    "subtitle": "Interaktiver Showcase für Maintenance Copilot im Energiesektor",
+    "subtitle": "Interaktiver Showcase zur Demonstration, was Agentic AI im Wartungsbereich kann",
     "demoMode": "Demo Modus",
     "comparison": "Vergleich (Regelprozess vs Agentic AI)",
     "agenticOnly": "Nur Agentic AI",
@@ -135,7 +135,9 @@
     "storyView": "Story-Ansicht",
     "detailView": "Detail-Ansicht",
     "whatHappensNow": "Was passiert gerade",
-    "agentProcessPipeline": "KI-Agenten-Prozess"
+    "agentProcessPipeline": "KI-Agenten-Prozess",
+    "map": "Karte",
+    "agentNetwork": "Agenten-Netzwerk"
   },
   "activityLog": {
     "title": "Aktivitätslog",
@@ -171,11 +173,17 @@
     "stepsTitle": "Was die KI macht (Schritte)",
     "stepsCount": "{{n}} Schritt(e)",
     "noStepsYet": "Noch keine Schritte (Lauf starten).",
-    "watchdog": "Watchdog (Monitoring)",
-    "planner": "Planner (Wartungsplanung)",
-    "procurement": "Procurement (Ersatzteile)",
+    "watchdog": "Watchdog-Agent",
+    "scheduler": "Scheduler-Agent",
+    "planner": "Planner-Agent",
+    "field_technician": "Field-Technician-Agent",
+    "inventory": "Lager-Agent",
+    "procurement": "Procurement-Agent",
     "stepWatchdog": "Telemetrie & Anomalien prüfen, ggf. Report erstellen",
+    "stepScheduler": "Zeitfenster & Kapazität vorschlagen",
     "stepPlanner": "Wartungsplan aus Reports erstellen",
+    "stepField_technician": "Teams den Einsätzen zuordnen (Ort, Skills)",
+    "stepInventory": "Lagerbestand prüfen, Nachbestellvorschläge",
     "stepProcurement": "Ersatzteile bewerten & Nachbestellung prüfen",
     "reportsCount": "{{n}} Report(s)",
     "noReportsYet": "Noch keine Reports.",
@@ -219,6 +227,7 @@
   },
   "calendar": {
     "title": "Kalenderübersicht",
+    "team": "Team",
     "loading": "Lädt…",
     "noTeam": "Ohne Team",
     "noAppointments": "Keine Termine. Reiter erscheinen, sobald Termine pro Team vorhanden sind.",
@@ -226,7 +235,8 @@
     "appointmentsCount": "{{n}} von {{total}} Termin(en) im aktuellen Team",
     "time": "Uhr",
     "today": "(heute)",
-    "appointment": "Termin"
+    "appointment": "Termin",
+    "details": "Details (Report)"
   },
   "report": {
     "reportId": "Report #",
@@ -245,6 +255,7 @@
     "timeWindow": "Zeitfenster",
     "reason": "Grund",
     "recommended": "Empfohlen",
+    "appointment": "Wartungstermin",
     "fullText": "Vollständiger Report-Text",
     "recommendedParts": "Empfohlene Ersatzteile",
     "hypothesis": "Hypothese",
