@@ -28,8 +28,13 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/${POSTGRES_DB:-maintenance_copilot}
       AGENTS_URL: http://agents:8000
+      # Expliziter Migrations-Pfad im Container (Volume ./migrations → /app/migrations)
+      MIGRATIONS_DIR: /app/migrations
     ports:
       - "6715:3000"
+    volumes:
+      # Migrationen für /api/db/migrate – ohne dieses Volume: "Migrations directory not found"
+      - ./migrations:/app/migrations:ro
     depends_on:
       postgres:
         condition: service_healthy
@@ -88,7 +93,8 @@ services:
     restart: unless-stopped
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-postgres}:${POSTGRES_PASSWORD:-postgres}@postgres:5432/langfuse
-      NEXTAUTH_URL: http://localhost:3002
+      # Für Zugriff von anderem Rechner: z. B. http://<SERVER-IP>:3002 setzen (sonst Timeout/Redirect)
+      NEXTAUTH_URL: ${LANGFUSE_NEXTAUTH_URL:-http://localhost:3002}
       NEXTAUTH_SECRET: ${LANGFUSE_NEXTAUTH_SECRET:-changeme-secret}
       SALT: ${LANGFUSE_SALT:-changeme-salt}
     ports:

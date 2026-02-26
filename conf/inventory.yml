@@ -1,0 +1,9 @@
+# Wird bei GitLab CI-Deploy durch .gitlab-ci.yml überschrieben (aus ADVISORY_HOST, ADVISORY_USER).
+# Für lokale Ansible-Aufrufe: Host/User ggf. anpassen.
+all:
+  children:
+    advisory:
+      hosts:
+        advisory-server:
+          ansible_host: localhost
+          ansible_user: ubuntu

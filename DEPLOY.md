@@ -86,6 +86,8 @@ Danach ist die App nutzbar unter **http://localhost:6715**.
 
 Damit ist das System lauffähig. Kein manuelles Installieren von Node, Python oder PostgreSQL auf dem Host nötig – alles läuft in Containern.
 
+**Wichtig:** `docker compose` immer **aus dem Projektroot** ausführen (dort, wo `docker-compose.yml` und der Ordner `migrations/` liegen). Sonst findet die App die Migrationen nicht (Fehler „Migrations directory not found“ / „03_seed_demo.sql nicht gefunden“). Der App-Container erwartet das Volume `./migrations:/app/migrations` und die Umgebungsvariable `MIGRATIONS_DIR=/app/migrations`.
+
 ---
 
 ## Ports (Standard)
@@ -126,6 +128,29 @@ docker compose down -v
 - **.env** nicht ins Repository committen (steht in `.gitignore`).
 - Firewall: Nur benötigte Ports (z. B. 6715, ggf. 3002) von außen freigeben; Postgres (5434) und Agents (8000) nur intern oder für Admin-Zugriff nutzen.
 - Für echten Produktionseinsatz: **HTTPS** über Reverse-Proxy (Nginx, Caddy) und sichere Langfuse-Keys verwenden.
+
+### Langfuse: „Connection timed out“ oder extrem lange Wartezeiten
+
+- **Port 3002** muss in der Firewall des Servers geöffnet sein, wenn du Langfuse von einem anderen Rechner aus aufrufst (z. B. `http://<SERVER>:3002`).
+- Beim Zugriff von außen in der **.env** setzen: `LANGFUSE_NEXTAUTH_URL=http://<IP-oder-Hostname-des-Servers>:3002` (z. B. `http://192.168.1.100:3002`). Sonst leitet Langfuse auf `localhost` um und der Browser kann nicht verbinden.
+- Beim ersten Start kann Langfuse einige Minuten brauchen (Datenbank-Setup). Logs prüfen: `docker compose logs -f langfuse`.
+
+---
+
+## Deploy per GitLab CI (Advisory-Server)
+
+Wenn das Projekt in GitLab liegt und ein Runner mit Tag **advisory** auf dem Zielserver (oder mit SSH-Zugriff darauf) läuft:
+
+1. **CI/CD-Variablen** in GitLab setzen (Settings → CI/CD → Variables):
+   - **ADVISORY_HOST**: IP oder Hostname des Servers (z. B. `192.168.1.100` oder `server.example.com`). Ohne diese Variable wird `localhost` verwendet (dann muss der Job auf dem Server laufen).
+   - **ADVISORY_USER**: SSH-Benutzer auf dem Server (z. B. `ubuntu`).
+   - **SSH_PRIVATE_KEY**: Type **File**, der private SSH-Key für Zugriff auf den Server (Inhalt der Key-Datei). Optional als **Masked** markieren.
+
+2. **Deploy-Job** in der Pipeline manuell starten (Stage **deploy**). Der Job baut die Images auf dem Server, startet `docker compose up`, wartet auf die App und **führt die Datenbank-Migrationen automatisch aus** (Energy/Telco-Branchen, Szenarien, Teams). Danach sind Energy und Telco in der App wählbar.
+
+3. Optional: Unter **http://<SERVER>:6715/settings** kannst du **Demo-Daten einfügen** oder weitere Einstellungen vornehmen.
+
+Die Dateien `conf/inventory.yml` und `conf/ssh_config` werden beim Lauf der Pipeline aus diesen Variablen erzeugt; die Version im Repo dient nur als Vorlage/Default.
 
 ---
 

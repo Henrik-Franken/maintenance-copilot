@@ -1,0 +1,135 @@
+---
+- name: Deploy Maintenance Copilot to Advisory Host
+  hosts: advisory
+  become: false
+  gather_facts: true
+  collections:
+    - community.docker
+  vars:
+    project_name: maintenance-copilot
+    remote_project_path: "/home/{{ ansible_user }}/{{ project_name }}"
+    local_project_path: "{{ playbook_dir }}/.."
+
+  tasks:
+    - name: Create project directory on remote host
+      file:
+        path: "{{ remote_project_path }}"
+        state: directory
+        mode: '0755'
+
+    - name: Stop existing services gracefully
+      community.docker.docker_compose_v2:
+        project_src: "{{ remote_project_path }}"
+        state: absent
+        remove_orphans: true
+      ignore_errors: true
+
+    - name: Clean up unused Docker resources
+      community.docker.docker_prune:
+        containers: true
+        images: true
+        networks: true
+        volumes: false
+        builder_cache: true
+      ignore_errors: true
+
+    - name: Sync project files to remote host
+      synchronize:
+        src: "{{ local_project_path }}/"
+        dest: "{{ remote_project_path }}/"
+        delete: true
+        recursive: true
+        rsync_opts:
+          - "--exclude=.git"
+          - "--exclude=node_modules"
+          - "--exclude=frontend/node_modules"
+          - "--exclude=scripts/node_modules"
+          - "--exclude=**/node_modules"
+          - "--exclude=__pycache__"
+          - "--exclude=*.pyc"
+          - "--exclude=.env"
+          - "--exclude=frontend/.env.local"
+          - "--exclude=postgres_data"
+          - "--exclude=.DS_Store"
+          - "--exclude=*.log"
+          - "--exclude=.vscode"
+          - "--exclude=.idea"
+          - "--exclude=conf/"
+          - "--exclude=frontend/.next"
+          - "--exclude=backups"
+          - "--exclude=.pytest_cache"
+          - "--exclude=.venv"
+          - "--exclude=venv"
+      register: sync_result
+
+    - name: Check if .env file exists on remote host
+      stat:
+        path: "{{ remote_project_path }}/.env"
+      register: env_file_stat
+
+    - name: Copy .env.example to .env if .env doesn't exist
+      copy:
+        src: "{{ remote_project_path }}/.env.example"
+        dest: "{{ remote_project_path }}/.env"
+        remote_src: true
+        mode: '0600'
+      when: not env_file_stat.stat.exists
+
+    - name: Display sync summary
+      debug:
+        msg: "Files synced: {{ sync_result.changed }}"
+
+    - name: Build and start services
+      community.docker.docker_compose_v2:
+        project_src: "{{ remote_project_path }}"
+        build: always
+        state: present
+        pull: always
+        remove_orphans: true
+      register: compose_result
+
+    - name: Display deployment status
+      debug:
+        msg: "Deployment completed. App: http://{{ ansible_default_ipv4.address }}:6715"
+
+    - name: Wait for application to respond
+      uri:
+        url: "http://localhost:6715"
+        method: GET
+        status_code: 200
+      register: health_check
+      until: health_check.status == 200
+      retries: 15
+      delay: 5
+      ignore_errors: true
+
+    - name: Run database migrations (Energy/Telco seed, schema)
+      uri:
+        url: "http://localhost:6715/api/db/migrate"
+        method: POST
+        status_code: 200
+        return_content: true
+      register: migrate_result
+      ignore_errors: true
+
+    - name: Display migration result
+      debug:
+        msg: "Migrationen: {{ (migrate_result.content | from_json).results | default(['nicht ausgeführt']) }}"
+      when: migrate_result.status == 200 and migrate_result.content is defined
+
+    - name: Display application URL
+      debug:
+        msg: "Maintenance Copilot: http://{{ ansible_default_ipv4.address }}:6715 — Einstellungen/Migrationen: http://{{ ansible_default_ipv4.address }}:6715/settings"
+
+  handlers:
+    - name: restart docker compose
+      community.docker.docker_compose_v2:
+        project_src: "{{ remote_project_path }}"
+        state: present
+        restarted: true
+
+  post_tasks:
+    - name: Clean up old Docker images
+      shell: |
+        docker image prune -f --filter "until=24h"
+      ignore_errors: true

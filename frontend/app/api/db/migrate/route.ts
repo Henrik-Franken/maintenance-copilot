@@ -52,6 +52,35 @@ const MIGRATION_FILES = [
   '16_maintenance_team_industry.sql',
 ];
 
+/** Prüft, ob das Verzeichnis unser Migrations-Ordner ist (enthält 00_base_tables.sql). */
+function isMigrationsDir(dir: string): boolean {
+  return fs.existsSync(path.join(dir, '00_base_tables.sql'));
+}
+
+/** Sucht das Migrations-Verzeichnis: MIGRATIONS_DIR, dann cwd/migrations, dann cwd/../migrations. */
+function findMigrationsDir(): { dir: string; tried: string[] } {
+  const tried: string[] = [];
+  const cwd = process.cwd();
+
+  if (process.env.MIGRATIONS_DIR) {
+    const candidate = path.resolve(process.env.MIGRATIONS_DIR);
+    tried.push(candidate);
+    if (fs.existsSync(candidate) && isMigrationsDir(candidate)) return { dir: candidate, tried };
+  }
+
+  const relativePaths = [
+    path.join(cwd, 'migrations'),
+    path.join(cwd, '..', 'migrations'),
+  ];
+  for (const candidate of relativePaths) {
+    const resolved = path.resolve(candidate);
+    if (tried.includes(resolved)) continue;
+    tried.push(resolved);
+    if (fs.existsSync(resolved) && isMigrationsDir(resolved)) return { dir: resolved, tried };
+  }
+  return { dir: '', tried };
+}
+
 export async function POST() {
   if (!isDbConfigured()) {
     return NextResponse.json(
@@ -59,13 +88,18 @@ export async function POST() {
       { status: 400 }
     );
   }
-  const migrationsDir = path.join(process.cwd(), '..', 'migrations');
-  if (!fs.existsSync(migrationsDir)) {
+
+  const { dir: migrationsDir, tried } = findMigrationsDir();
+  if (!migrationsDir) {
     return NextResponse.json(
-      { error: `Migrations directory not found: ${migrationsDir}` },
+      {
+        error: 'Migrations-Verzeichnis nicht gefunden oder enthält keine gültigen Migrationen.',
+        detail: `Geprüfte Pfade: ${tried.join(', ')}. In Docker: Volume ./migrations:/app/migrations mounten und MIGRATIONS_DIR=/app/migrations setzen. Lokal: Migrationen unter migrations/ im Projektroot.`,
+      },
       { status: 500 }
     );
   }
+
   const results: string[] = [];
   for (const file of MIGRATION_FILES) {
     const filePath = path.join(migrationsDir, file);
@@ -90,5 +124,6 @@ export async function POST() {
   return NextResponse.json({
     success: anyOk,
     results,
+    migrationsDir, // welcher Pfad verwendet wurde (z. B. /app/migrations)
   });
 }

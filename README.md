@@ -4,6 +4,8 @@ Interaktiver Showcase für Predictive Maintenance (Energie, Telekommunikation). 
 
 **Produktion mit Docker:** Siehe **[DEPLOY.md](DEPLOY.md)** – vollständige Anleitung, damit auf einer **anderen Maschine** mit minimalem Aufwand alles läuft (nur Docker nötig).
 
+**Hochladen & Deploy per GitLab CI:** Siehe **[UPLOAD_AND_DEPLOY.md](UPLOAD_AND_DEPLOY.md)** – Checkliste für Push, CI-Variablen und Deploy auf den Advisory-Server.
+
 ---
 
 ## Auf anderer Maschine zum Laufen bringen (minimal)
@@ -99,10 +101,6 @@ Nach dem ersten Start: **http://localhost:6715/settings** → Migrationen ausfü
 
 - **[DEPLOY.md](./DEPLOY.md)** – Produktion mit Docker, Auf neuer Maschine in wenigen Schritten
 - **[DOCUMENTATION.md](./DOCUMENTATION.md)** – Was das Tool kann, Aktivitätslog, KI-Aktivität, Karte, Industrien
-- **[DOCKER_SETUP.md](./DOCKER_SETUP.md)** – Docker-Installation und PostgreSQL-Setup
-- **[DOCKER_DESKTOP_LINUX.md](./DOCKER_DESKTOP_LINUX.md)** – Docker Desktop unter Linux starten
-- **[POSTGRES_PORTABLE.md](./POSTGRES_PORTABLE.md)** – Portable PostgreSQL ohne Admin-Rechte
-- **[OHNE_ADMIN.md](./OHNE_ADMIN.md)** – Gehostete PostgreSQL ohne lokale Installation
 - **[frontend/README.md](./frontend/README.md)** – Frontend-Dokumentation
 - **[frontend/THEME.md](./frontend/THEME.md)** – Theme und Design-System
 

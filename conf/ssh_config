@@ -1,0 +1,7 @@
+# Wird bei GitLab CI-Deploy durch .gitlab-ci.yml überschrieben (aus ADVISORY_HOST, ADVISORY_USER).
+# Für lokale Nutzung oder als Vorlage.
+Host advisory-server
+  HostName localhost
+  User ubuntu
+  IdentityFile ~/.ssh/id_advisory_ed
+  StrictHostKeyChecking no

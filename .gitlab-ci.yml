@@ -1,0 +1,49 @@
+# Deploy Maintenance Copilot zum Advisory-Server
+# CI/CD-Variablen in GitLab setzen (Settings → CI/CD → Variables):
+#   ADVISORY_HOST: IP oder Hostname des Servers (z. B. 192.168.1.100)
+#   ADVISORY_USER: SSH-Benutzer (z. B. ubuntu)
+#   SSH_PRIVATE_KEY: Privater SSH-Key (Type: File, Masked) für Zugriff auf den Server
+# Wenn ADVISORY_HOST nicht gesetzt ist, wird localhost verwendet (Runner muss dann auf dem Server laufen).
+
+stages:
+  - deploy
+
+deploy:
+  image: alpine:latest
+  stage: deploy
+  tags:
+    - advisory
+  when: manual
+  variables:
+    ANSIBLE_HOST_KEY_CHECKING: "False"
+  before_script:
+    - apk add --no-cache openssh-client openssh-server ansible inetutils-telnet rsync
+    - mkdir -p ~/.ssh
+    - chmod 700 ~/.ssh
+    - cp $SSH_PRIVATE_KEY ~/.ssh/id_advisory_ed
+    - chmod 600 ~/.ssh/id_advisory_ed
+    # Inventory und SSH-Config aus CI-Variablen erzeugen (Fallback: localhost / ubuntu)
+    - |
+      ADVISORY_HOST="${ADVISORY_HOST:-localhost}"
+      ADVISORY_USER="${ADVISORY_USER:-ubuntu}"
+      cat > conf/inventory.yml << EOF
+      all:
+        children:
+          advisory:
+            hosts:
+              advisory-server:
+                ansible_host: ${ADVISORY_HOST}
+                ansible_user: ${ADVISORY_USER}
+      EOF
+      cat > conf/ssh_config << EOF
+      Host advisory-server
+        HostName ${ADVISORY_HOST}
+        User ${ADVISORY_USER}
+        IdentityFile ~/.ssh/id_advisory_ed
+        StrictHostKeyChecking no
+      EOF
+    - cp conf/ssh_config ~/.ssh/config
+    - chmod 600 ~/.ssh/config
+
+  script:
+    - ansible-playbook -i conf/inventory.yml conf/deploy.yml
